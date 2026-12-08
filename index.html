@@ -1,1 +1,484 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f1f5f9" />
+  <title>NetCheck Pro — Diagnostik Jaringan, RF, Analisis &amp; Cuaca</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="card">
+      <div class="top-row">
+        <div>
+          <h1>NetCheck Pro</h1>
+          <p class="muted">Speedtest 1–200 Mbps, 240p–2160p, DNS, RF, cuaca langsung, analisis grafik, QR &amp; laporan.</p>
+        </div>
+        <span id="statusPill" class="pill idle">Siap</span>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="btnRunAll" class="btn primary">Jalankan Semua Tes</button>
+        <button type="button" id="btnWeather" class="btn">Deteksi Cuaca &amp; Lokasi</button>
+        <button type="button" id="btnCopyFullReport" class="btn">Salin Laporan</button>
+        <button type="button" id="btnSaveFullReport" class="btn">Simpan ke Riwayat</button>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="btnDownloadPng" class="btn btn-sm">Unduh PNG</button>
+        <button type="button" id="btnDownloadJpg" class="btn btn-sm">Unduh JPG</button>
+        <button type="button" id="btnDownloadPdf" class="btn btn-sm">Unduh PDF</button>
+      </div>
+
+      <small id="reportFeedback" class="muted"></small>
+    </header>
+
+    <!-- TAB 1: SPEEDTEST, SINYAL, VIDEO, DNS & TARGET -->
+    <div class="tab-group" data-tab-panel="speed">
+      <section class="card">
+        <div class="section-head">
+          <h2>Speed Test &amp; Kualitas Sinyal</h2>
+          <div class="actions-inline">
+            <span id="clockBadge" class="pill idle">WIB</span>
+            <select id="speedScaleSelect" class="select btn-sm" aria-label="Skala Kecepatan 1-200 Mbps">
+              <option value="1|1048576">1 Mbps (1 MB)</option>
+              <option value="5|2097152">5 Mbps (2 MB)</option>
+              <option value="20|3145728">20 Mbps (3 MB)</option>
+              <option value="50|5242880" selected>50 Mbps (5 MB)</option>
+              <option value="100|8388608">100 Mbps (8 MB)</option>
+              <option value="200|10485760">200 Mbps (10 MB)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="signal-strip">
+          <span id="signalBadge" class="badge neutral">Belum Diuji</span>
+          <span id="usageFit" class="muted">Menunggu pengujian</span>
+        </div>
+        <p id="signalDetail" class="muted">Tekan "Jalankan Semua Tes" atau "Uji Speedtest" untuk memulai.</p>
+
+        <div class="grid-2" style="margin-top: 10px;">
+          <div class="box accent-blue-box">
+            <div class="label">Download</div>
+            <div id="dlSpeed" class="metric">- Mbps</div>
+            <small id="dlMeta" class="muted">Skala 50 Mbps</small>
+          </div>
+          <div class="box">
+            <div class="label">Upload</div>
+            <div id="ulSpeed" class="metric">- Mbps</div>
+            <small id="ulMeta" class="muted">Menunggu uji</small>
+          </div>
+          <div class="box">
+            <div class="label">Ping / Jitter</div>
+            <div id="pingJitter" class="metric">- ms / - ms</div>
+            <small id="stabilityMeta" class="muted">Stabilitas: -</small>
+          </div>
+          <div class="box">
+            <div class="label">Video Stabil Tertinggi</div>
+            <div id="videoTopBadge" class="metric-sm">-</div>
+            <small id="usageMeta" class="muted">240p hingga 2160p</small>
+          </div>
+        </div>
+
+        <button type="button" id="btnSpeed" class="btn primary">Uji Speedtest</button>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Resolusi Video Berurutan (240p – 2160p)</h2>
+          <button type="button" id="btnVideoTest" class="btn btn-sm">Uji Resolusi</button>
+        </div>
+        <p id="videoSummaryText" class="muted">Evaluasi berurutan dari 240p hingga 2160p.</p>
+        <div id="videoLadderList" class="video-grid"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Tes DNS Publik &amp; Target Aplikasi</h2>
+          <div class="actions-inline">
+            <button type="button" id="btnDns" class="btn btn-sm">Uji DNS</button>
+            <button type="button" id="btnApps" class="btn btn-sm">Uji Target</button>
+          </div>
+        </div>
+        <div id="dnsList" class="list"></div>
+        <div id="appList" class="list"></div>
+      </section>
+    </div>
+
+    <!-- TAB 2: ANALISIS JARINGAN, GRAFIK RIWAYAT, RF & CUACA LANGSUNG -->
+    <div class="tab-group" data-tab-panel="usage" hidden>
+      <section class="card" id="networkAnalysisCard">
+        <div class="section-head">
+          <h2>Analisis Jaringan</h2>
+          <span id="analysisHealthBadge" class="badge neutral">Menunggu Data</span>
+        </div>
+        <p id="analysisSummaryText" class="muted">Menganalisis kestabilan koneksi, RF, cuaca, dan posisi router.</p>
+
+        <div class="grid-2" style="margin-top: 10px;">
+          <div class="box">
+            <div class="label">Skor Kestabilan</div>
+            <div id="analysisScoreValue" class="metric">- / 100</div>
+            <small id="analysisScoreMeta" class="muted">Ping, jitter, throughput &amp; cuaca</small>
+          </div>
+          <div class="box">
+            <div class="label">Faktor Utama</div>
+            <div id="analysisFactorValue" class="metric-sm">Belum Dianalisis</div>
+            <small id="analysisFactorMeta" class="muted">RF, blocking, atau kapasitas</small>
+          </div>
+        </div>
+
+        <div class="box chart-box">
+          <div class="section-head chart-head">
+            <div>
+              <strong>Grafik Riwayat (Batang / Garis)</strong>
+              <div id="historyChartCaption" class="muted">Menampilkan riwayat tersimpan</div>
+            </div>
+            <div class="actions-inline">
+              <select id="historyChartMetric" class="select btn-sm" aria-label="Metrik Grafik">
+                <option value="download">Download</option>
+                <option value="snr">SNR</option>
+                <option value="rsrp">RSRP</option>
+              </select>
+              <button type="button" id="btnChartBar" class="btn btn-sm active-mode">Batang</button>
+              <button type="button" id="btnChartLine" class="btn btn-sm">Garis</button>
+            </div>
+          </div>
+          <canvas id="historyAnalysisCanvas" height="190" aria-label="Grafik analisis riwayat"></canvas>
+        </div>
+
+        <div id="analysisFindingsList" class="list"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>RF (RSRP, RSRQ, SNR, RSSI) &amp; Batas Minimum</h2>
+          <select id="rfPresetSelect" class="select btn-sm" aria-label="Kondisi RF">
+            <option value="auto">Otomatis (Uji + Cuaca)</option>
+            <option value="strong">Sinyal Kuat</option>
+            <option value="fair">Cukup / Menengah</option>
+            <option value="weak-rain">RF Kurang + Hujan</option>
+            <option value="storm">Hujan Petir / Blocking</option>
+          </select>
+        </div>
+
+        <div class="grid-4">
+          <div class="box">
+            <div class="label">RSRP</div>
+            <div id="rsrpValue" class="metric-sm">- dBm</div>
+            <small id="rsrpStatus" class="muted">-</small>
+          </div>
+          <div class="box">
+            <div class="label">RSRQ</div>
+            <div id="rsrqValue" class="metric-sm">- dB</div>
+            <small id="rsrqStatus" class="muted">-</small>
+          </div>
+          <div class="box">
+            <div class="label">SNR</div>
+            <div id="snrValue" class="metric-sm">- dB</div>
+            <small id="snrStatus" class="muted">-</small>
+          </div>
+          <div class="box">
+            <div class="label">RSSI</div>
+            <div id="rssiValue" class="metric-sm">- dBm</div>
+            <small id="rssiStatus" class="muted">-</small>
+          </div>
+        </div>
+
+        <div class="box advice-box">
+          <strong>Saran Pindah Router:</strong>
+          <p id="routerAdviceText" class="muted">Menunggu pembacaan RF dan cuaca...</p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="bench-table">
+            <thead>
+              <tr>
+                <th>Kondisi</th>
+                <th>Min. RSRP</th>
+                <th>Min. RSRQ</th>
+                <th>Min. SNR</th>
+                <th>Min. Mbps</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Normal / Cerah</td>
+                <td>&ge; -90 dBm</td>
+                <td>&ge; -11 dB</td>
+                <td>&ge; 10 dB</td>
+                <td>&ge; 15 Mbps</td>
+              </tr>
+              <tr>
+                <td>Hujan / Petir</td>
+                <td>&ge; -95 dBm</td>
+                <td>&ge; -13 dB</td>
+                <td>&ge; 7 dB</td>
+                <td>&ge; 8 Mbps</td>
+              </tr>
+              <tr>
+                <td>Game &amp; Video HD</td>
+                <td>&ge; -88 dBm</td>
+                <td>&ge; -10 dB</td>
+                <td>&ge; 12 dB</td>
+                <td>&ge; 20 Mbps</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Cuaca Langsung &amp; Prakiraan Per Jam</h2>
+          <button type="button" id="btnRefreshWeather" class="btn btn-sm">Perbarui Cuaca</button>
+        </div>
+        <div id="weatherCurrentBox" class="box">
+          <p class="muted">Mendeteksi cuaca...</p>
+        </div>
+        <div id="weatherHourlyList" class="hourly-strip"></div>
+      </section>
+    </div>
+
+    <!-- TAB 3: CHECKLIST ROUTER, PANDUAN JARAK & KARTU QR -->
+    <div class="tab-group" data-tab-panel="ping" hidden>
+      <section class="card">
+        <div class="section-head">
+          <h2>Checklist Ketinggian &amp; Blocking Router</h2>
+          <span id="placementScoreBadge" class="badge neutral">Skor: 0/6</span>
+        </div>
+        <div id="routerChecklist" class="checklist"></div>
+        <div class="box checklist-summary">
+          <strong>Rekomendasi Posisi Router:</strong>
+          <p id="routerActionText" class="muted">Lengkapi checklist untuk menilai posisi router.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Panduan Jarak &amp; Batas Ketinggian</h2>
+          <span id="guideContextBadge" class="badge neutral">Normal</span>
+        </div>
+        <p id="guideDynamicNote" class="muted">Menyesuaikan kondisi cuaca dan sinyal.</p>
+        <div class="grid-2" style="margin-top: 10px;">
+          <div class="box">
+            <div class="label">Batas Ketinggian Router</div>
+            <div id="heightLimitValue" class="metric-sm">Min. 1.5 m · Ideal 2.0–3.0 m</div>
+            <small class="muted">Hindari lantai; naikkan &amp; kurangi blocking saat cuaca/RF turun.</small>
+          </div>
+          <div class="box">
+            <div class="label">Jarak Antar Perangkat</div>
+            <div id="deviceDistanceValue" class="metric-sm">5 GHz: 1–8 m · 2.4 GHz: 1–15 m</div>
+            <small class="muted">Jaga jarak dari sekat tebal dan sumber interferensi.</small>
+          </div>
+        </div>
+        <div id="distanceGuideList" class="list"></div>
+      </section>
+
+      <section class="card" id="qrShareCard">
+        <div class="section-head">
+          <h2>Kartu QR Jaringan &amp; Laporan</h2>
+          <span class="pill idle">QR Lokal</span>
+        </div>
+        <p class="muted">Bagikan info SSID/jaringan atau ringkasan tes melalui QR code.</p>
+
+        <div class="qr-panel">
+          <div class="qr-canvas-wrap">
+            <canvas id="qrCodeCanvas" width="160" height="160" aria-label="QR Code"></canvas>
+          </div>
+          <div class="qr-meta-box">
+            <div class="qr-field">
+              <span class="label">Network Name</span>
+              <strong id="qrNetworkName">NetCheck-WiFi</strong>
+            </div>
+            <div class="qr-field">
+              <span class="label">Password / Info</span>
+              <span id="qrPayloadPreview" class="muted">12345678</span>
+            </div>
+            <div class="row-inline" style="margin-top: 8px;">
+              <input type="text" id="qrSsidInput" class="input-search" value="NetCheck-WiFi" placeholder="Nama SSID" />
+              <input type="text" id="qrPassInput" class="input-search" value="12345678" placeholder="Password / Catatan" />
+            </div>
+            <div class="actions" style="margin-top: 10px;">
+              <button type="button" id="btnGenerateQr" class="btn btn-sm">Perbarui QR</button>
+              <button type="button" id="btnSaveQr" class="btn btn-sm primary">Save</button>
+              <button type="button" id="btnShareQr" class="btn btn-sm">Share</button>
+            </div>
+            <small id="qrFeedback" class="muted"></small>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 4: PENGATURAN GLOBAL, LOKASI & RIWAYAT CRUD -->
+    <div class="tab-group" data-tab-panel="profile" hidden>
+      <section class="card">
+        <div class="section-head">
+          <h2>Settings &amp; Lokasi (Otomatis / Non-Otomatis)</h2>
+          <div class="actions-inline">
+            <button type="button" id="modeAutoBtn" class="btn btn-sm active-mode">Otomatis</button>
+            <button type="button" id="modeManualBtn" class="btn btn-sm">Non-Otomatis</button>
+            <button type="button" id="btnQuickChangeServer" class="btn btn-sm">Change Server</button>
+          </div>
+        </div>
+
+        <div id="manualLocationBox" class="manual-box" hidden>
+          <div class="grid-2">
+            <div>
+              <label class="label" for="presetLocationSelect">Pilih Titik Lokasi Manual</label>
+              <select id="presetLocationSelect" class="select full-width">
+                <option value="-7.5306,110.5964,Boyolali Kota, Jawa Tengah,Asia/Jakarta">Boyolali Kota, Jawa Tengah (WIB)</option>
+                <option value="-7.5666,110.8257,Surakarta (Solo), Jawa Tengah,Asia/Jakarta">Surakarta (Solo), Jawa Tengah (WIB)</option>
+                <option value="-7.7956,110.3695,Yogyakarta, DIY,Asia/Jakarta">Yogyakarta, DIY (WIB)</option>
+                <option value="-6.9175,107.6191,Bandung, Jawa Barat,Asia/Jakarta">Bandung, Jawa Barat (WIB)</option>
+                <option value="-8.6705,115.2126,Denpasar, Bali,Asia/Makassar">Denpasar, Bali (WITA)</option>
+                <option value="-2.5489,140.7181,Jayapura, Papua,Asia/Jayapura">Jayapura, Papua (WIT)</option>
+              </select>
+            </div>
+            <div>
+              <label class="label" for="customCoordsInput">Koordinat (Lat, Lon)</label>
+              <div class="row-inline">
+                <input type="text" id="customCoordsInput" class="input-search" value="-7.5306, 110.5964" />
+                <button type="button" id="btnApplyCoords" class="btn btn-sm">Terapkan</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="box conn-summary-box">
+          <div class="conn-top">
+            <div>
+              <div class="row-title" id="connServerName">Boyolali Kota, Jawa Tengah (Asia/Jakarta)</div>
+              <div class="row-sub">Lokasi: <span id="locNameText">Memuat...</span> · <span id="locMetaText">-</span></div>
+            </div>
+            <span class="pill running">Aktif</span>
+          </div>
+          <div class="grid-2" style="margin-top: 8px; margin-bottom: 0;">
+            <div>
+              <span class="label">Latitude</span>
+              <div id="settingsLatVal" class="row-title">-7.5306</div>
+            </div>
+            <div>
+              <span class="label">Longitude</span>
+              <div id="settingsLonVal" class="row-title">110.5964</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-head" style="margin-top: 14px; margin-bottom: 4px;">
+          <h2>Global Settings</h2>
+        </div>
+
+        <div class="settings-list">
+          <label class="setting-row" for="optTimeFormat">
+            <span>Time</span>
+            <select id="optTimeFormat" class="select btn-sm">
+              <option value="24h" selected>24-hour</option>
+              <option value="12h">12-hour</option>
+            </select>
+          </label>
+          <label class="setting-row" for="optDateFormat">
+            <span>Date</span>
+            <select id="optDateFormat" class="select btn-sm">
+              <option value="DMY" selected>DD/MM/YYYY</option>
+              <option value="MDY">MM/DD/YYYY</option>
+            </select>
+          </label>
+          <label class="setting-row" for="optDistanceUnit">
+            <span>Distance</span>
+            <select id="optDistanceUnit" class="select btn-sm">
+              <option value="m" selected>Meters (m)</option>
+              <option value="mi">Miles (mi)</option>
+            </select>
+          </label>
+          <label class="setting-row" for="optSpeedUnit">
+            <span>Speed</span>
+            <select id="optSpeedUnit" class="select btn-sm">
+              <option value="Mbps" selected>Mbps</option>
+              <option value="Kbps">Kbps</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="card" id="savedReportsCard">
+        <div class="section-head">
+          <h2>Riwayat Laporan Lengkap Tersimpan</h2>
+          <button type="button" id="btnClearAllReports" class="btn btn-sm">Hapus Semua</button>
+        </div>
+
+        <div class="filter-bar">
+          <input
+            type="search"
+            id="reportSearchInput"
+            class="input-search"
+            placeholder="Cari catatan, sinyal, RSRP/SNR, cuaca, atau waktu..."
+            aria-label="Cari riwayat laporan"
+          />
+          <select id="reportSignalFilter" class="select" aria-label="Filter status sinyal">
+            <option value="ALL">Semua Sinyal</option>
+            <option value="Sinyal Kuat">Sinyal Kuat</option>
+            <option value="Bagus">Bagus</option>
+            <option value="Cukup Bagus">Cukup Bagus</option>
+            <option value="Kurang">Kurang</option>
+            <option value="Tidak Bagus">Tidak Bagus</option>
+          </select>
+          <button type="button" id="btnResetReportFilters" class="btn btn-sm">Reset</button>
+        </div>
+        <small id="reportFilterCount" class="muted"></small>
+
+        <div id="savedReportsList" class="list">
+          <p class="muted">Belum ada laporan lengkap tersimpan.</p>
+        </div>
+
+        <div id="reportViewerBox" class="box report-viewer" hidden>
+          <div class="section-head">
+            <strong id="viewerTitle">Detail Laporan Lengkap</strong>
+            <button type="button" id="btnCloseViewer" class="btn btn-sm">Tutup</button>
+          </div>
+          <pre id="viewerContent" class="report-pre"></pre>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- FLOATING PILL BOTTOM BAR -->
+  <nav class="floating-dock" aria-label="Navigasi Utama">
+    <button type="button" class="dock-btn is-active" data-tab="speed" aria-label="Speed Test & Sinyal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
+      </svg>
+    </button>
+    <button type="button" class="dock-btn" data-tab="usage" aria-label="Analisis, Grafik, RF & Cuaca">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 17l6-6 4 4 8-8" />
+        <path d="M17 7h4v4" />
+      </svg>
+    </button>
+    <button type="button" class="dock-btn" data-tab="ping" aria-label="Checklist, Jarak & QR">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="M8 9h8M8 13h5" />
+      </svg>
+    </button>
+    <button type="button" class="dock-btn" data-tab="profile" aria-label="Settings & Riwayat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M5 20a7 7 0 0 1 14 0" />
+      </svg>
+    </button>
+  </nav>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="./app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
 
